@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Constructor de Consultas v3</title>
+    <style>
+        :root {
+            --primary-color: #007bff;
+            --light-gray: #f8f9fa;
+            --medium-gray: #e9ecef;
+            --dark-gray: #6c757d;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            background-color: #f0f2f5;
+        }
+
+        #sidebar {
+            width: 250px; /* Un poco más de espacio */
+            background-color: #ffffff;
+            border-right: 1px solid #dcdcdc;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #sidebar h2 { margin-top: 0; text-align: center; color: #333; }
+
+        #report-list {
+            list-style-type: none;
+            padding: 0;
+            flex-grow: 1;
+            overflow-y: auto; /* Scroll si hay muchos informes */
+        }
+
+        #report-list li {
+            background-color: var(--medium-gray);
+            margin-bottom: 10px;
+            border-radius: 6px;
+            font-weight: 500;
+            color: #495057;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+        }
+        
+        .report-actions button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 18px;
+            margin-left: 8px;
+        }
+
+        .sidebar-buttons button {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .sidebar-buttons button:hover { background-color: #0056b3; }
+
+        #main-content {
+            flex-grow: 1;
+            padding: 30px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .query-builder {
+            background-color: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            width: 650px;
+        }
+        
+        /* ESTILOS MODIFICADOS PARA EL TEXTAREA */
+        #query-display { 
+            background-color: var(--light-gray);
+            border: 1px solid #dee2e6;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: 'Courier New', Courier, monospace;
+            margin-bottom: 20px;
+            min-height: 50px;
+            /* Nuevos estilos para el textarea */
+            width: 100%; /* Ocupa todo el ancho */
+            box-sizing: border-box; /* Incluye padding y border en el width */
+            resize: vertical; /* Permite redimensionar verticalmente */
+            line-height: 1.5; /* Hace que el texto se lea mejor */
+        }
+        
+        .controls { display: flex; align-items: center; margin-bottom: 20px; }
+
+        .controls button {
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            border: 1px solid #ccc;
+            font-size: 20px;
+            cursor: pointer;
+            margin-right: 10px;
+            line-height: 26px;
+        }
+        
+        #fields-container .field-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 10px;
+        }
+
+        #fields-container .field-number {
+            font-weight: bold;
+            background-color: var(--medium-gray);
+            padding: 8px 12px;
+            border-radius: 50%;
+            min-width: 20px;
+            text-align: center;
+        }
+        
+        #fields-container input {
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            width: 45%;
+        }
+        
+        .footer-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+        }
+        
+        .footer-actions input { width: 70%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; }
+
+        .footer-actions button {
+            padding: 10px 20px;
+            background-color: var(--success-color);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .footer-actions button:hover { background-color: #218838; }
+    </style>
+</head>
+<body>
+
+    <div id="sidebar">
+        <h2>Informes</h2>
+        <ul id="report-list"></ul>
+        <div class="sidebar-buttons">
+            <button id="add-report-button">Agregar Informe</button>
+        </div>
+    </div>
+
+    <div id="main-content"></div>
+
+    <script>
+        const mainContent = document.getElementById('main-content');
+        const reportList = document.getElementById('report-list');
+        const addReportButton = document.getElementById('add-report-button');
+
+        // Usamos un array para guardar los informes en memoria
+        let savedReports = [];
+
+        function renderSidebar() {
+            reportList.innerHTML = ''; // Limpiamos la lista
+            savedReports.forEach(report => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <span>${report.name}</span>
+                    <div class="report-actions">
+                        <button class="edit-btn" data-id="${report.id}">✏️</button>
+                        <button class="delete-btn" data-id="${report.id}">🗑️</button>
+                    </div>
+                `;
+                reportList.appendChild(li);
+            });
+        }
+        
+        reportList.addEventListener('click', (e) => {
+            const id = e.target.dataset.id;
+            if (!id) return;
+
+            if (e.target.classList.contains('delete-btn')) {
+                // Filtramos el array para eliminar el informe
+                savedReports = savedReports.filter(report => report.id != id);
+                renderSidebar();
+                // Limpiamos el contenido principal si el informe actual era el eliminado
+                if (mainContent.querySelector('.query-builder')) {
+                     // Podrías añadir lógica más sofisticada si quieres
+                }
+            }
+
+            if (e.target.classList.contains('edit-btn')) {
+                const reportToEdit = savedReports.find(report => report.id == id);
+                savedReports = savedReports.filter(report => report.id != id); // Lo quitamos para "re-guardarlo"
+                
+                openQueryBuilder(reportToEdit);
+            }
+        });
+
+        // FUNCIÓN CORREGIDA
+        function updateQueryDisplay() {
+            const queryDisplay = document.getElementById('query-display');
+            if (!queryDisplay) return;
+            
+            // 1. Obtener la consulta base (lo que el usuario ha escrito, sin el WHERE/AND generado)
+            let currentQuery = queryDisplay.value; 
+            let baseQuery = currentQuery.trim();
+            const lines = baseQuery.split('\n');
+
+            // Buscamos la primera línea que comienza con WHERE o AND (ignorando espacios)
+            let stopIndex = lines.length;
+            for (let i = 0; i < lines.length; i++) {
+                if (lines[i].trim().toUpperCase().startsWith('WHERE') || lines[i].trim().toUpperCase().startsWith('AND')) {
+                    stopIndex = i;
+                    break;
+                }
+            }
+            // Mantenemos solo las líneas antes del WHERE/AND generado
+            baseQuery = lines.slice(0, stopIndex).join('\n').trim();
+
+            const fieldsContainer = document.getElementById('fields-container');
+            const fieldRows = fieldsContainer.querySelectorAll('.field-row');
+            let whereClause = '';
+
+            // 2. Re-construir la cláusula WHERE/AND
+            fieldRows.forEach((row, index) => {
+                const columnName = row.querySelector('.column-name').value.trim() || '...';
+                // Añade un espacio si la base termina sin él, para que el WHERE no se pegue
+                whereClause += `\n    ${index === 0 ? 'WHERE' : 'AND'} ${columnName} = [${index + 1}]`;
+            });
+
+            // 3. Actualizar el valor del textarea
+            // Aseguramos que haya un salto de línea entre la consulta base y el WHERE
+            let newQuery = baseQuery;
+            if (fieldRows.length > 0) {
+                 // Si la base no termina en salto de línea, lo agregamos antes de WHERE
+                if (!newQuery.endsWith('\n')) {
+                    newQuery += '\n';
+                }
+                newQuery += whereClause.trim();
+            }
+
+            queryDisplay.value = newQuery;
+        }
+        
+        function openQueryBuilder(reportData = null) {
+            mainContent.innerHTML = `
+                <div class="query-builder">
+                    <textarea id="query-display" rows="5"></textarea> <div class="controls">
+                        <button id="add-field">+</button>
+                        <button id="remove-field">-</button>
+                        <span>Agregar campo</span>
+                    </div>
+                    <div id="fields-container"></div>
+                    <div class="footer-actions">
+                        <input type="text" id="report-name" placeholder="Nombre del Informe">
+                        <button id="save-button">Guardar</button>
+                    </div>
+                </div>
+            `;
+            
+            const fieldsContainer = document.getElementById('fields-container');
+            const reportNameInput = document.getElementById('report-name');
+            const queryDisplay = document.getElementById('query-display'); // Referencia al nuevo textarea
+            let fieldCounter = 0;
+
+            const addField = (fieldData = { column: '', label: '' }) => {
+                fieldCounter++;
+                const newField = document.createElement('div');
+                newField.classList.add('field-row');
+                newField.innerHTML = `
+                    <span class="field-number">${fieldCounter}</span>
+                    <input type="text" class="column-name" placeholder="ej: user_lastname" value="${fieldData.column}">
+                    <span class="equals">=</span>
+                    <input type="text" class="label-name" placeholder="ej: Apellido" value="${fieldData.label}">
+                `;
+                fieldsContainer.appendChild(newField);
+                // Aseguramos que los inputs actualicen la consulta
+                newField.querySelector('.column-name').addEventListener('keyup', updateQueryDisplay);
+                newField.querySelector('.column-name').addEventListener('change', updateQueryDisplay); 
+            };
+
+            // Inicialización de la consulta y campos
+            if (reportData) {
+                reportNameInput.value = reportData.name;
+                reportData.fields.forEach(field => addField(field));
+                // Nota: Si quieres guardar la consulta base editada, necesitarías guardar 
+                // una propiedad 'baseQuery' en el objeto reportData. Por ahora, asumimos la base por defecto.
+                queryDisplay.value = 'SELECT * FROM user';
+            } else {
+                queryDisplay.value = 'SELECT * FROM user'; // Valor inicial para un informe nuevo
+            }
+
+            // Agregamos listeners al textarea para actualizar la consulta cada vez que se edita
+            queryDisplay.addEventListener('keyup', updateQueryDisplay);
+            queryDisplay.addEventListener('change', updateQueryDisplay);
+
+            updateQueryDisplay(); // Renderiza la consulta inicial
+
+            document.getElementById('add-field').addEventListener('click', () => {
+                addField();
+                updateQueryDisplay(); // Actualiza inmediatamente después de añadir un campo
+            });
+            
+            document.getElementById('remove-field').addEventListener('click', () => {
+                if (fieldCounter > 0) {
+                    fieldsContainer.removeChild(fieldsContainer.lastChild);
+                    fieldCounter--;
+                    updateQueryDisplay(); // Actualiza inmediatamente después de borrar un campo
+                }
+            });
+
+            document.getElementById('save-button').addEventListener('click', () => {
+                const reportName = reportNameInput.value;
+                if (!reportName) {
+                    alert('Por favor, dale un nombre a tu informe.');
+                    return;
+                }
+
+                const fieldRows = fieldsContainer.querySelectorAll('.field-row');
+                const fields = [];
+                fieldRows.forEach(row => {
+                    fields.push({
+                        column: row.querySelector('.column-name').value,
+                        label: row.querySelector('.label-name').value
+                    });
+                });
+
+                savedReports.push({
+                    id: Date.now(), // ID único basado en el tiempo
+                    name: reportName,
+                    fields: fields
+                    // NOTA: Para guardar la consulta base editada por el usuario, 
+                    // también deberías guardar: baseQuery: queryDisplay.value
+                });
+
+                renderSidebar();
+                mainContent.innerHTML = '';
+            });
+        }
+        
+        addReportButton.addEventListener('click', () => openQueryBuilder());
+
+    </script>
+
+</body>
+</html>
