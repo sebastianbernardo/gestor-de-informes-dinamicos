@@ -1,171 +1,231 @@
-/* src/pages/Gestor-De-Scripts.css */
+/* =================================================================
+   Archivo: Gestor-De-Scripts.css (Versión Mejorada)
+   ================================================================= */
 
-        :root {
-            --primary-color: #007bff;
-            --light-gray: #f8f9fa;
-            --medium-gray: #e9ecef;
-            --dark-gray: #6c757d;
-            --success-color: #28a745;
-            --danger-color: #dc3545;
-        }
+/* 1. Paleta de Colores y Variables Globales */
+:root {
+    --primary-color: #007bff;
+    --primary-hover: #0056b3;
+    --background-color: #f0f2f5;
+    --sidebar-bg: #ffffff;
+    --main-content-bg: #ffffff;
+    --list-item-bg: #f8f9fa;
+    --list-item-hover: #e9ecef;
+    --border-color: #dee2e6;
+    --text-color: #495057;
+    --text-color-dark: #212529;
+    --danger-color: #dc3545;
+    --success-color: #28a745;
+}
 
-        body {
-            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
-            margin: 0;
-            display: flex;
-            height: 100vh;
-            background-color: #f0f2f5;
-        }
+/* 2. Estructura Principal y Layout (Anti-Scroll) */
+html, body, #root, .App {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  background-color: var(--background-color);
+}
 
-        #sidebar {
-            width: 250px;
-            background-color: #ffffff;
-            border-right: 1px solid #dcdcdc;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            height: 100vh;
-            min-height: 0;
-        }
-
-        #sidebar h2 { margin-top: 0; text-align: center; color: #333; }
-
-        #report-list {
-            list-style-type: none;
-            padding: 0;
-            flex-grow: 1;
-            overflow-y: auto;
-            min-height: 0;
-            margin-bottom: 10px;
-        }
-
-        #report-list li {
-            background-color: var(--medium-gray);
-            margin-bottom: 10px;
-            border-radius: 6px;
-            font-weight: 500;
-            color: #495057;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 12px;
-        }
-        
-        .report-actions button {
-            background: none;
-            border: none;
-            cursor: pointer;
-            font-size: 18px;
-            margin-left: 8px;
-        }
-
-        .sidebar-buttons {
-            flex-shrink: 0;
-        }
-
-        .sidebar-buttons button {
-            width: 100%;
-            padding: 10px;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 16px;
-            background-color: var(--primary-color);
-            color: white;
-        }
-        
-        .sidebar-buttons button:hover { background-color: #0056b3; }
-
-        #main-content {
-            flex-grow: 1;
-            padding: 30px;
-            display: flex;
-            justify-content: center;
-            align-items: flex-start;
-        }
-
-        .query-builder {
-            background-color: white;
-            padding: 25px;
-            border-radius: 8px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-            width: 650px;
-        }
-        
-        #query-display {
-            background-color: var(--light-gray);
-            border: 1px solid #dee2e6;
-            padding: 15px;
-            border-radius: 5px;
-            font-family: 'Courier New', Courier, monospace;
-            white-space: pre;
-            margin-bottom: 20px;
-            min-height: 50px;
-        }
-        
-        .controls { display: flex; align-items: center; margin-bottom: 20px; }
-
-        .controls button {
-            border-radius: 50%;
-            width: 30px;
-            height: 30px;
-            border: 1px solid #ccc;
-            font-size: 20px;
-            cursor: pointer;
-            margin-right: 10px;
-            line-height: 26px;
-        }
-        
-        #fields-container .field-row {
-            display: flex;
-            align-items: center;
-            margin-bottom: 10px;
-            gap: 10px;
-        }
-
-        #fields-container .field-number {
-            font-weight: bold;
-            background-color: var(--medium-gray);
-            padding: 8px 12px;
-            border-radius: 50%;
-            min-width: 20px;
-            text-align: center;
-        }
-        
-        #fields-container input {
-            padding: 8px;
-            border-radius: 4px;
-            border: 1px solid #ccc;
-            width: 45%;
-        }
-        
-        #fields-container {
-            max-height: 250px;
-            overflow-y: auto;
-            margin-bottom: 15px;
-        }
-        
-        .footer-actions {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-top: 20px;
-        }
-        
-        .footer-actions input { width: 70%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; }
-
-        .footer-actions button {
-            padding: 10px 20px;
-            background-color: var(--success-color);
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-        .footer-actions button:hover { background-color: #218838; }
-        /* Al final de Gestor-De-Scripts.css */
 .main-container {
+  display: flex;
+  height: 100%;
+  width: 100%;
+}
+
+/* 3. Barra Lateral (Sidebar) */
+#sidebar {
+    width: 280px; /* Un poco más ancha */
+    background-color: var(--sidebar-bg);
+    border-right: 1px solid var(--border-color);
+    padding: 24px;
     display: flex;
-    width: 100vw;
-    height: 100vh;
+    flex-direction: column;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+}
+
+#sidebar h2 {
+    margin-top: 0;
+    margin-bottom: 24px;
+    text-align: center;
+    color: var(--text-color-dark);
+    font-weight: 600;
+}
+
+#report-list {
+    list-style-type: none;
+    padding: 0;
+    margin: 0;
+    flex-grow: 1;
+    overflow-y: auto; /* Scroll solo si es necesario */
+}
+
+#report-list li {
+    background-color: var(--list-item-bg);
+    margin-bottom: 8px;
+    border-radius: 6px;
+    font-weight: 500;
+    color: var(--text-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    border: 1px solid var(--border-color);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+#report-list li:hover {
+    background-color: var(--list-item-hover);
+    border-color: #c8d0d8;
+}
+
+.report-actions button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    color: var(--text-color);
+    padding: 4px;
+    border-radius: 4px;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.report-actions button:hover {
+    background-color: #dcdcdc;
+    color: var(--text-color-dark);
+}
+
+.sidebar-buttons {
+    margin-top: 16px;
+    flex-shrink: 0;
+}
+
+#add-report-button {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 500;
+    background-color: var(--primary-color);
+    color: white;
+    transition: background-color 0.2s ease;
+}
+
+#add-report-button:hover {
+    background-color: var(--primary-hover);
+}
+
+
+/* 4. Contenido Principal (Main Content) */
+#main-content {
+    flex-grow: 1;
+    padding: 40px;
+    overflow-y: auto; /* Scroll solo para el contenido si se desborda */
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+}
+
+.query-builder {
+    background-color: var(--main-content-bg);
+    padding: 32px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    width: 100%;
+    max-width: 700px;
+    border: 1px solid var(--border-color);
+}
+
+.query-builder textarea {
+    border: 1px solid var(--border-color) !important;
+}
+
+.query-builder textarea:focus {
+    border-color: var(--primary-color) !important;
+    box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+    outline: none;
+}
+
+#fields-container {
+    margin-top: 24px;
+    margin-bottom: 24px;
+    max-height: 300px; /* Un poco más de altura */
+    overflow-y: auto;
+    padding-right: 10px; /* Espacio para el scrollbar */
+}
+
+#fields-container h4 {
+    color: var(--text-color-dark);
+    margin-bottom: 16px;
+}
+
+.field-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 12px;
+}
+
+.field-number {
+    font-weight: bold;
+    background-color: var(--list-item-bg);
+    color: var(--text-color);
+    padding: 8px 12px;
+    border-radius: 50%;
+    min-width: 20px;
+    text-align: center;
+    font-size: 14px;
+}
+
+.field-row input {
+    padding: 10px;
+    border-radius: 5px;
+    border: 1px solid var(--border-color);
+    font-size: 14px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.field-row input:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+    outline: none;
+}
+
+.column-name { flex: 2; }
+.equals { font-weight: 500; }
+.value { flex: 1; }
+.label-name { flex: 2; }
+
+
+.footer-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 24px;
+    border-top: 1px solid var(--border-color);
+    padding-top: 24px;
+}
+
+.footer-actions input {
+    width: 70%;
+    padding: 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 5px;
+}
+
+#save-button {
+    padding: 12px 24px;
+    background-color: var(--success-color);
+    color: white;
+    border: none;
+    border-radius: 5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+#save-button:hover {
+    background-color: #218838;
 }

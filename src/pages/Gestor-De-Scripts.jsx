@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import './Gestor-De-Scripts.css';
 
-// URL de nuestra API. Es una buena práctica definirla como una constante.
 const API_URL = 'http://localhost:5000/api/informes';
 
 function GestorDeScripts() {
@@ -13,54 +12,66 @@ function GestorDeScripts() {
   const [fields, setFields] = useState([]);
   const [script, setScript] = useState('');
 
-  // ✅ NUEVO: useEffect para cargar los informes desde el backend al iniciar el componente.
   useEffect(() => {
     fetch(API_URL)
       .then(response => response.json())
       .then(data => setSavedReports(data))
       .catch(error => console.error("Error al cargar informes:", error));
-  }, []); // El array vacío [] asegura que esto se ejecute solo una vez, al montar el componente.
+  }, []);
 
-  // Función para parsear los campos (esta no cambia)
   function parseFieldsFromSQL(sql) {
-    // ... tu lógica de parseo existente va aquí ...
-    // La dejé colapsada por brevedad, pero mantené tu función original.
-    const cleanSQL = sql.replace(/\n/g, ' ').replace(/\s+/g, ' ');
-    const clauseRegex = /\b(where|on|having)\b\s+([^;]*)/gi;
+    if (!sql) return [];
+  
+    const fields = new Map();
+    const preCleanSQL = sql.replace(/\/\*[\s\S]*?\*\/|--.*$/gm, '');
+    const cleanSQL = preCleanSQL.replace(/\n/g, ' ').replace(/\s+/g, ' ');
+  
+    const paramRegex = /([:@])([a-zA-Z0-9_]+)/g;
     let match;
-    let fields = [];
+    while ((match = paramRegex.exec(cleanSQL)) !== null) {
+      const key = match[2];
+      if (!fields.has(key)) {
+        fields.set(key, {
+          column: match[0], operator: 'PARAM', value: '',
+        });
+      }
+    }
+  
+    const clauseRegex = /\b(ON|WHERE|HAVING)\b([\s\S]*?)(?=\bJOIN\b|\bLEFT JOIN\b|\bRIGHT JOIN\b|\bGROUP BY\b|\bORDER BY\b|\bLIMIT\b|$)/gi;
+    const conditionParser = /([\w.`"]+)\s*(IS\s+NOT\s+NULL|IS\s+NULL|LIKE|=|<>|!=|>|<|>=|<=|IN|BETWEEN)\s*('[^']*'|"[^"]*"|\([\s\S]*?\)|[\w\d.-]+)?/gi;
+  
     while ((match = clauseRegex.exec(cleanSQL)) !== null) {
-      const conditions = match[2].split(/\band\b|\bor\b/gi);
-      conditions.forEach(cond => {
-        const condMatch = cond.match(/([a-zA-Z0-9_\.`"]+)\s*(=|<|>|<=|>=|<>|!=|like|in|between)\s*([^\s,)\(]+)/i);
+      const conditionsString = match[2];
+      const conditions = conditionsString.split(/\s+AND\s+/i);
+  
+      conditions.forEach(condition => {
+        conditionParser.lastIndex = 0; 
+        const condMatch = conditionParser.exec(condition.trim());
+
         if (condMatch) {
-          fields.push({
-            column: condMatch[1].replace(/[`"]/g, '').trim(),
-            operator: condMatch[2].toUpperCase(),
-            value: condMatch[3],
-            label: ""
-          });
-        }
-        const paramMatch = cond.match(/([:@][a-zA-Z0-9_]+)/g);
-        if (paramMatch) {
-          paramMatch.forEach(param => {
-            fields.push({
-              column: param,
-              operator: 'PARAM',
-              value: '',
-              label: ''
-            });
-          });
+          const column = condMatch[1].replace(/[`"]/g, '').trim();
+          const operator = condMatch[2].toUpperCase().replace(/\s+/g, ' ');
+          let value = (condMatch[3] || '').trim();
+  
+          if (operator === 'IS NULL' || operator === 'IS NOT NULL') {
+            value = '';
+          } else {
+            const isColumnComparison = /^\w+\.\w+$/.test(value);
+            if (isColumnComparison || value === '') return; 
+            value = value.replace(/^\s*\(\s*|\s*\)\s*$/g, '').replace(/^['"`]|['"`]$/g, '');
+          }
+  
+          const key = `${column}-${operator}`;
+          if (!fields.has(key)) {
+            fields.set(key, { column, operator, value });
+          }
         }
       });
     }
-    const unique = [];
-    fields.forEach(f => {
-      if (!unique.some(u => u.column === f.column && u.operator === f.operator && u.value === f.value)) {
-        unique.push(f);
-      }
-    });
-    return unique;
+  
+    return Array.from(fields.values()).map(f => ({
+      ...f, label: "", type: f.operator === 'PARAM' ? 'PARAM' : 'CONDITION',
+    }));
   }
 
   useEffect(() => {
@@ -68,21 +79,12 @@ function GestorDeScripts() {
     setFields(detectedFields);
   }, [script]);
 
-
-  // ✅ ACTUALIZADO: La función de guardar ahora se comunica con la API.
   const handleSaveReport = () => {
     if (!reportName) {
       alert('Por favor, dale un nombre a tu informe.');
       return;
     }
-
-    const reportData = {
-      name: reportName,
-      fields: fields,
-      script: script,
-    };
-
-    // Si estamos editando (currentReport tiene un id), usamos PUT. Si no, usamos POST.
+    const reportData = { name: reportName, fields: fields, script: script };
     const isEditing = currentReport && currentReport.id;
     const url = isEditing ? `${API_URL}/${currentReport.id}` : API_URL;
     const method = isEditing ? 'PUT' : 'POST';
@@ -95,33 +97,25 @@ function GestorDeScripts() {
     .then(response => response.json())
     .then(savedReport => {
       if (isEditing) {
-        // Actualizamos el informe en la lista del frontend
         setSavedReports(savedReports.map(r => r.id === savedReport.id ? savedReport : r));
       } else {
-        // Agregamos el nuevo informe a la lista del frontend
         setSavedReports([...savedReports, savedReport]);
       }
-      // Limpiamos el formulario
       resetForm();
     })
     .catch(error => console.error("Error al guardar el informe:", error));
   };
   
-  // ✅ ACTUALIZADO: La función de eliminar ahora se comunica con la API.
   const handleDeleteReport = (reportId) => {
-    fetch(`${API_URL}/${reportId}`, {
-      method: 'DELETE',
-    })
+    fetch(`${API_URL}/${reportId}`, { method: 'DELETE' })
     .then(response => {
       if (response.ok) {
-        // Si se eliminó en el backend, lo quitamos de la lista en el frontend.
         setSavedReports(savedReports.filter(report => report.id !== reportId));
       }
     })
     .catch(error => console.error("Error al eliminar el informe:", error));
   };
   
-  // La función de editar no necesita llamar a la API, solo prepara el formulario.
   const handleEditReport = (reportId) => {
     const reportToEdit = savedReports.find(r => r.id === reportId);
     if (reportToEdit) {
@@ -137,10 +131,10 @@ function GestorDeScripts() {
     setScript('');
     setFields([]);
     setReportName('');
-  }
+  };
 
   const openQueryBuilder = () => {
-    setCurrentReport({}); // Usamos un objeto vacío para indicar que es un nuevo informe
+    setCurrentReport({}); 
     setReportName('');
     setFields([]);
     setScript('');
@@ -152,7 +146,12 @@ function GestorDeScripts() {
     setFields(newFields);
   };
 
-  // El return con el JSX (la parte visual) no necesita grandes cambios.
+  const handleFieldValueChange = (index, value) => {
+    const newFields = [...fields];
+    newFields[index].value = value;
+    setFields(newFields);
+  };
+
   return (
     <div className="main-container">
       <div id="sidebar">
@@ -172,7 +171,6 @@ function GestorDeScripts() {
           <button id="add-report-button" onClick={openQueryBuilder}>Agregar Informe</button>
         </div>
       </div>
-
       <div id="main-content">
         {currentReport && (
           <div className="query-builder">
@@ -189,7 +187,14 @@ function GestorDeScripts() {
                   <span className="field-number">{index + 1}</span>
                   <input type="text" className="column-name" value={field.column} disabled />
                   <span className="equals">{field.operator}</span>
-                  <input type="text" className="value" value={field.value} disabled style={{ width: "80px" }}/>
+                  <input
+                    type="text"
+                    className="value"
+                    value={field.value || ''}
+                    onChange={e => handleFieldValueChange(index, e.target.value)}
+                    style={{ width: "80px" }}
+                    disabled={field.operator === 'IS NULL' || field.operator === 'IS NOT NULL'}
+                  />
                   <input type="text" className="label-name" placeholder="Etiqueta (opcional)" value={field.label || ''} onChange={e => handleFieldLabelChange(index, e.target.value)} />
                 </div>
               ))}
